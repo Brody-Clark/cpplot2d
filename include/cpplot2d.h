@@ -1371,7 +1371,8 @@ class Plot2D final
     void Zoom(WindowRect rect, IWindow& w);
     inline bool IsPointInsideRect(const Point& p, const WindowRect& rect) noexcept;
     void SetViewportRect(const WindowRect& rect);
-    Dimension2dd GetTransformationScales(const WindowRect& viewport, const WindowRectd& dataView) const;
+    Dimension2dd GetTransformationScales(const WindowRect& viewport,
+                                         const WindowRectd& dataView) const;
     void GetTransformedPoint(const WindowRect& viewport, const WindowRectd& dataView,
                              const Dimension2dd& scales, const Pointd& point, Point& out) const;
     inline void GetTransformedPointFast(const double sx, const double sy, const double ox,
@@ -2291,7 +2292,6 @@ inline void cpplot2d::Plot2D::DrawLinePlot(DrawCommand& drawCommand, const Windo
 
     series.transformedPoints.clear();
 
-    // Initialization
     Point transformedPoint;
     GetTransformedPointFast(sx, sy, ox, oy, series.data[0], transformedPoint);
     Point lastPoint = transformedPoint;
@@ -2301,9 +2301,9 @@ inline void cpplot2d::Plot2D::DrawLinePlot(DrawCommand& drawCommand, const Windo
     if (currentPointInsideViewport) series.transformedPoints.emplace_back(transformedPoint);
 
     // State encodings to prevent nested ifs
-    int lastIn = lastPointInsideViewport;
-    int currIn;
-    int state;
+    unsigned int lastIn = static_cast<unsigned int>(lastPointInsideViewport);
+    unsigned int currIn;
+    uint8_t state;
 
     for (int i = 1; i < seriesSize; i++)
     {
@@ -2311,8 +2311,8 @@ inline void cpplot2d::Plot2D::DrawLinePlot(DrawCommand& drawCommand, const Windo
 
         // Get axis intercept for point pairs that span across plot boundaries
         currentPointInsideViewport = IsPointInsideRect(transformedPoint, viewportRect);
-        currIn = currentPointInsideViewport;
-        state = (lastIn << 1) | currIn;
+        currIn = static_cast<unsigned int>(currentPointInsideViewport);
+        state = static_cast<uint8_t>((lastIn << uint8_t(1)) | currIn);
 
         switch (state)
         {
@@ -2922,14 +2922,14 @@ cpplot2d::Plot2D::Win32Window::Win32Window(Dimension2d m_defaultWindowSize, Dime
 {
     m_windowDimensions = m_defaultWindowSize;
     // Register window class
-    WNDCLASS wc = {};
+    WNDCLASSA wc = {};
     wc.lpfnWndProc = WindowProc;
     wc.style = CS_HREDRAW | CS_VREDRAW;
     wc.hInstance = GetModuleHandle(nullptr);
-    wc.lpszClassName = TEXT("PlotWindowClass");
+    wc.lpszClassName = "PlotWindowClass";
     wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
 
-    if (!RegisterClass(&wc))
+    if (!RegisterClassA(&wc))
     {
         DWORD err = GetLastError();
         if (err != ERROR_CLASS_ALREADY_EXISTS)
@@ -2941,10 +2941,10 @@ cpplot2d::Plot2D::Win32Window::Win32Window(Dimension2d m_defaultWindowSize, Dime
         }
     }
 
-    m_hwnd = CreateWindowEx(0, TEXT("PlotWindowClass"), title.c_str(), WS_OVERLAPPEDWINDOW,
-                            CW_USEDEFAULT, CW_USEDEFAULT, m_defaultWindowSize.first,
-                            m_defaultWindowSize.second, nullptr, nullptr, GetModuleHandle(nullptr),
-                            this);
+    m_hwnd =
+        CreateWindowExA(0, "PlotWindowClass", title.c_str(), WS_OVERLAPPEDWINDOW, CW_USEDEFAULT,
+                        CW_USEDEFAULT, m_defaultWindowSize.first, m_defaultWindowSize.second,
+                        nullptr, nullptr, GetModuleHandleA(nullptr), this);
 
     if (!m_hwnd)
     {
@@ -3107,7 +3107,7 @@ void cpplot2d::Plot2D::Win32Window::SaveHBITMAPToFile(HBITMAP hBitmap, const std
         if (GetEncoderClsid(L"image/png", &clsid) < 0)
         {
             std::string msg = "Failed to obtain PNG encoder CLSID. Cannot save: " + filename;
-            MessageBox(m_hwnd, msg.c_str(), "Save Error", MB_OK | MB_ICONERROR);
+            MessageBoxA(m_hwnd, msg.c_str(), "Save Error", MB_OK | MB_ICONERROR);
             return;
         }
     }
@@ -3116,7 +3116,7 @@ void cpplot2d::Plot2D::Win32Window::SaveHBITMAPToFile(HBITMAP hBitmap, const std
     if (status != Gdiplus::Ok)
     {
         std::string msg = "Failed to save image: " + filename;
-        MessageBox(m_hwnd, msg.c_str(), "Save Error", MB_OK | MB_ICONERROR);
+        MessageBoxA(m_hwnd, msg.c_str(), "Save Error", MB_OK | MB_ICONERROR);
     }
 }
 LRESULT CALLBACK cpplot2d::Plot2D::Win32Window::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam,
@@ -3144,7 +3144,7 @@ LRESULT CALLBACK cpplot2d::Plot2D::Win32Window::WindowProc(HWND hwnd, UINT uMsg,
 
 bool cpplot2d::Plot2D::Win32Window::BrowseForFolder(std::string& outFolder)
 {
-    BROWSEINFO bi;
+    BROWSEINFOA bi;
     ZeroMemory(&bi, sizeof(bi));
     char szDisplayName[MAX_PATH];
     char szPath[MAX_PATH];
@@ -3158,17 +3158,17 @@ bool cpplot2d::Plot2D::Win32Window::BrowseForFolder(std::string& outFolder)
     bi.lParam = 0;
     bi.iImage = 0;
 
-    LPITEMIDLIST pidl = SHBrowseForFolder(&bi);
+    PIDLIST_ABSOLUTE pidl = SHBrowseForFolderA(&bi);
     if (pidl != nullptr)
     {
-        if (SHGetPathFromIDList(pidl, szPath))
+        if (SHGetPathFromIDListA(pidl, szPath))
         {
             std::string result(szPath);
-            CoTaskMemFree(pidl);
+            CoTaskMemFree((void*)pidl);
             outFolder = result;
             return true;
         }
-        CoTaskMemFree(pidl);
+        CoTaskMemFree((void*)pidl);
     }
     return false;
 }
@@ -3206,7 +3206,7 @@ inline LRESULT cpplot2d::Plot2D::Win32Window::HandleMessage(HWND hwnd, UINT uMsg
         }
         case WM_SYSCOMMAND:
         {
-            switch (wParam & 0xFFF0)
+            switch (wParam & 0xFFF0u)
             {
                 case SC_MOVE:
                     m_inMove = true;
@@ -4407,7 +4407,7 @@ void cpplot2d::Plot2D::X11Window::Draw(const GuiCircle& circle)
 
     if (circle.isFilled)
     {
-        XFillArc(m_display, m_backBuffer, m_gc, x, y, d, d, 0, 23040); // 23040 is 360 * 64 (angle)
+        XFillArc(m_display, m_backBuffer, m_gc, x, y, d, d, 0, 23040);  // 23040 is 360 * 64 (angle)
     }
     else
     {
@@ -4464,7 +4464,7 @@ void cpplot2d::Plot2D::X11Window::Draw(const GuiPointCloud& pointcloud)
 {
     Dimension2d size = m_windowDimensions;
     XSetForeground(m_display, m_gc, ToX11Pixel(pointcloud.color));
-    int angle = 23040; // 360 * 64
+    int angle = 23040;  // 360 * 64
     int d = pointcloud.radius * 2;
     for (auto& p : pointcloud.points)
     {
