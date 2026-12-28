@@ -1286,7 +1286,7 @@ class Plot2D final
         virtual ~IGraphicsContext() = default;
         virtual void Init() = 0;
         virtual void Shutdown() = 0;
-        virtual Plot2D::IWindow* MakeWindow(Color color, Dimension2d defaultSize, bool isVisible,
+        virtual Plot2D::IWindow* MakeWindow(Color color, Dimension2d defaultSize,
                                             const std::string& title) = 0;
     };
 
@@ -1472,7 +1472,7 @@ class Plot2D final
        public:
         void Init() override;
         void Shutdown() override;
-        IWindow* MakeWindow(Color color, Dimension2d defaultSize, bool isVisible,
+        IWindow* MakeWindow(Color color, Dimension2d defaultSize,
                             const std::string& title) override;
     };
 #endif
@@ -1482,7 +1482,7 @@ class Plot2D final
        public:
         void Init() override;
         void Shutdown() override;
-        IWindow* MakeWindow(Color color, Dimension2d defaultSize, bool isVisible,
+        IWindow* MakeWindow(Color color, Dimension2d defaultSize,
                             const std::string& title) override;
 
        protected:
@@ -1543,6 +1543,7 @@ class Plot2D final
         HMENU m_hMenu = nullptr;
         RECT m_invalidatedRegion = {};
         Dimension2d m_windowDimensions;
+        Color m_backgroundColor;
         std::map<int, std::function<void()>> m_menuCommands;
         bool m_drawnOnce = false;
         std::map<Color, HPEN> m_pens;
@@ -1576,7 +1577,7 @@ class Plot2D final
        public:
         void Init() override;
         void Shutdown() override;
-        IWindow* MakeWindow(Color color, Dimension2d defaultSize, bool isVisible,
+        IWindow* MakeWindow(Color color, Dimension2d defaultSize,
                             const std::string& title) override;
     };
 
@@ -1644,7 +1645,7 @@ class Plot2D final
        public:
         void Init() override;
         void Shutdown() override;
-        IWindow* MakeWindow(Color color, Dimension2d defaultSize, bool isVisible,
+        IWindow* MakeWindow(Color color, Dimension2d defaultSize,
                             const std::string& title) override;
     };
 
@@ -1743,7 +1744,7 @@ void cpplot2d::Plot2D::Initialize()
     // Initialize graphics context and create window
     m_graphicsContext->Init();
     m_window = std::unique_ptr<IWindow>(
-        m_graphicsContext->MakeWindow(m_props.theme.background, m_defaultWindowSize, false, title));
+        m_graphicsContext->MakeWindow(m_props.theme.background, m_defaultWindowSize, title));
 
     m_running = m_window != nullptr;
     if (!m_running) return;
@@ -2835,7 +2836,7 @@ void cpplot2d::Plot2D::NullGraphicsContext::Shutdown()
 {
 }
 cpplot2d::Plot2D::IWindow* cpplot2d::Plot2D::NullGraphicsContext::MakeWindow(
-    Color color, Dimension2d defaultSize, bool isVisible, const std::string& title)
+    Color color, Dimension2d defaultSize, const std::string& title)
 {
     return new cpplot2d::Plot2D::NullWindow();
 }
@@ -2913,7 +2914,7 @@ void cpplot2d::Plot2D::Win32GraphicsContext::Shutdown()
 }
 
 cpplot2d::Plot2D::IWindow* cpplot2d::Plot2D::Win32GraphicsContext::MakeWindow(
-    Color color, Dimension2d defaultSize, bool isVisible, const std::string& title)
+    Color color, Dimension2d defaultSize, const std::string& title)
 {
     return new cpplot2d::Plot2D::Win32Window(defaultSize, Dimension2d(0, 0), title, color);
 }
@@ -2921,6 +2922,7 @@ cpplot2d::Plot2D::Win32Window::Win32Window(Dimension2d m_defaultWindowSize, Dime
                                            std::string title, Color color)
 {
     m_windowDimensions = m_defaultWindowSize;
+    m_backgroundColor = color;
     // Register window class
     WNDCLASSA wc = {};
     wc.lpfnWndProc = WindowProc;
@@ -2967,6 +2969,17 @@ cpplot2d::Plot2D::Win32Window::~Win32Window()
 {
     DestroyMenu(m_hMenu);
     DestroyWindow(m_hwnd);
+
+    if (m_backBuffer.backDC)
+    {
+        DeleteDC(m_backBuffer.backDC);
+        m_backBuffer.backDC = nullptr;
+    }
+    if (m_backBuffer.backBuffer)
+    {
+        DeleteObject(m_backBuffer.backBuffer);
+        m_backBuffer.backBuffer = nullptr;
+    }
 
     for (auto& pair : m_brushes)
     {
@@ -3193,6 +3206,8 @@ inline LRESULT cpplot2d::Plot2D::Win32Window::HandleMessage(HWND hwnd, UINT uMsg
 
     switch (uMsg)
     {
+        case WM_ERASEBKGND:
+            return 1;
         case WM_PAINT:
         {
             if (!m_useCachedBitmap)
@@ -3527,28 +3542,60 @@ HFONT cpplot2d::Plot2D::Win32Window::CreateFontOfSize(int height, const std::str
 
 void cpplot2d::Plot2D::Win32Window::ResizeBackBuffer(HWND hwnd)
 {
-    HDC windowDC = GetDC(hwnd);
     RECT rc;
-    GetClientRect(hwnd, &rc);
+    if (!GetClientRect(hwnd, &rc))
+    {
+        CPPLOT2D_DEBUG("GetClientRect failed while resizing the back buffer.");
+        return;
+    }
+
     int w = rc.right - rc.left;
     int h = rc.bottom - rc.top;
+    if (w <= 0 || h <= 0) return;
 
-    if (m_backBuffer.backBuffer)
+    HDC windowDC = GetDC(hwnd);
+    if (!windowDC)
     {
-        DeleteObject(m_backBuffer.backBuffer);
-        m_backBuffer.backBuffer = nullptr;
-    }
-    if (m_backBuffer.backDC)
-    {
-        DeleteDC(m_backBuffer.backDC);
-        m_backBuffer.backDC = nullptr;
+        CPPLOT2D_DEBUG("GetDC failed while resizing the back buffer.");
+        return;
     }
 
-    m_backBuffer.backDC = CreateCompatibleDC(windowDC);
-    m_backBuffer.backBuffer = CreateCompatibleBitmap(windowDC, w, h);
+    HDC newBackDC = CreateCompatibleDC(windowDC);
+    HBITMAP newBackBuffer = CreateCompatibleBitmap(windowDC, w, h);
+    if (!newBackDC || !newBackBuffer)
+    {
+        if (newBackDC) DeleteDC(newBackDC);
+        if (newBackBuffer) DeleteObject(newBackBuffer);
+        ReleaseDC(hwnd, windowDC);
+        CPPLOT2D_DEBUG("Failed to create a compatible back buffer.");
+        return;
+    }
 
-    SelectObject(m_backBuffer.backDC, m_backBuffer.backBuffer);
+    HGDIOBJ previousBitmap = SelectObject(newBackDC, newBackBuffer);
+    if (!previousBitmap || previousBitmap == HGDI_ERROR)
+    {
+        DeleteDC(newBackDC);
+        DeleteObject(newBackBuffer);
+        ReleaseDC(hwnd, windowDC);
+        CPPLOT2D_DEBUG("Failed to select the bitmap into the back buffer DC.");
+        return;
+    }
 
+    RECT newBufferRect = {0, 0, w, h};
+    if (!FillRect(newBackDC, &newBufferRect, GetBrushForColor(m_backgroundColor)))
+    {
+        DeleteDC(newBackDC);
+        DeleteObject(newBackBuffer);
+        ReleaseDC(hwnd, windowDC);
+        CPPLOT2D_DEBUG("Failed to initialize the resized back buffer.");
+        return;
+    }
+
+    if (m_backBuffer.backDC) DeleteDC(m_backBuffer.backDC);
+    if (m_backBuffer.backBuffer) DeleteObject(m_backBuffer.backBuffer);
+
+    m_backBuffer.backDC = newBackDC;
+    m_backBuffer.backBuffer = newBackBuffer;
     m_backBuffer.bufferW = w;
     m_backBuffer.bufferH = h;
 
@@ -3635,7 +3682,6 @@ void Plot2D::CocoaGraphicsContext::Shutdown()
 }
 cpplot2d::Plot2D::IWindow* Plot2D::CocoaGraphicsContext::MakeWindow(Color color,
                                                                     Dimension2d defaultSize,
-                                                                    bool isVisible,
                                                                     const std::string& title)
 {
     auto window = new Plot2D::CocoaWindow(defaultSize, Dimension2d(0, 0), title, color);
@@ -4023,7 +4069,7 @@ void cpplot2d::Plot2D::X11GraphicsContext::Shutdown()
 {
 }
 cpplot2d::Plot2D::IWindow* cpplot2d::Plot2D::X11GraphicsContext::MakeWindow(
-    Color color, Dimension2d defaultSize, bool isVisible, const std::string& title)
+    Color color, Dimension2d defaultSize, const std::string& title)
 {
     return new X11Window(defaultSize, Dimension2d(0, 0), title, color);
 }
