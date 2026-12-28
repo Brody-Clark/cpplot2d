@@ -2,24 +2,31 @@
 
 This project aims to be a **minimal, fast, easy-to-use, header-only, cross-platform 2D plotting library in C++**, with no third-party runtime dependencies.
 
-To keep the codebase clean, stable, and easy to maintain, please follow the guidelines below.
-
 ---
 
 ## Table of Contents
 
-* [Project Philosophy](#project-philosophy)
-* [Code Style and Quality](#code-style-and-quality)
-
-  * [Formatting with Clang-Format](#formatting-with-clang-format)
-  * [Code Quality and Static Analysis with Clang-Tidy](#code-quality-and-static-analysis-with-clang-tidy)
-* [Testing](#testing)
-* [How to Create a Pull Request](#how-to-create-a-pull-request)
-
-  * [Branching and Workflow](#branching-and-workflow)
-  * [Pull Request Requirements](#pull-request-requirements)
-  * [PR Title and Summary](#pr-title-and-summary)
-* [Versioning and Releases](#versioning-and-releases)
+- [Contributing to cpplot2d](#contributing-to-cpplot2d)
+  - [Table of Contents](#table-of-contents)
+  - [Project Philosophy](#project-philosophy)
+  - [Code Style and Quality](#code-style-and-quality)
+    - [Formatting with Clang-Format](#formatting-with-clang-format)
+      - [How to Format Your Code](#how-to-format-your-code)
+    - [Recommended Editor Setup](#recommended-editor-setup)
+    - [Code Quality and Static Analysis with Clang-Tidy](#code-quality-and-static-analysis-with-clang-tidy)
+      - [Running clang-tidy](#running-clang-tidy)
+      - [Merge Blocking Conditions](#merge-blocking-conditions)
+  - [Building with CMake](#building-with-cmake)
+  - [Testing](#testing)
+  - [How to Create a Pull Request](#how-to-create-a-pull-request)
+    - [Branching and Workflow](#branching-and-workflow)
+    - [Pull Request Requirements](#pull-request-requirements)
+    - [PR Title and Summary](#pr-title-and-summary)
+  - [Versioning and Releases](#versioning-and-releases)
+    - [Version Source of Truth](#version-source-of-truth)
+    - [Release Process](#release-process)
+    - [Example](#example)
+    - [Contributor Guidelines for Versioning](#contributor-guidelines-for-versioning)
 
 ---
 
@@ -27,11 +34,11 @@ To keep the codebase clean, stable, and easy to maintain, please follow the guid
 
 Before contributing, please keep the following core principles in mind:
 
-* **Header-only**: Public API and implementations must lives in the single header file.
-* **No third-party dependencies**: Platform code uses native OS APIs only.
-* **Portable C++**: Prefer standard C++17 features and idioms.
-* **Small, composable changes**: This project favors many small PRs over large ones.
-* **Trunk-based development**: `main` is always releasable.
+- **Header-only**: Public API and implementations must lives in the single header file.
+- **No third-party dependencies**: Platform code uses native OS APIs only.
+- **Portable C++**: Prefer standard C++17 features and idioms.
+- **Small, composable changes**: This project favors many small PRs over large ones.
+- **Trunk-based development**: `main` is always releasable.
 
 If a proposed change significantly increases complexity, build requirements, or dependency surface, it may be rejected even if technically correct.
 
@@ -43,8 +50,8 @@ If a proposed change significantly increases complexity, build requirements, or 
 
 This project uses **Clang-Format** to enforce a consistent code style.
 
-* All submitted code **must** be formatted before review
-* Formatting rules are defined in the `.clang-format` file at the repo root
+- All submitted code **must** be formatted before review
+- Formatting rules are defined in the `.clang-format` file at the repo root
 
 #### How to Format Your Code
 
@@ -60,12 +67,6 @@ clang-format -i path/to/your/file.cpp
 clang-format --Werror --dry-run path/to/your/file.cpp
 ```
 
-**Format all staged files (recommended git alias):**
-
-```sh
-alias format="git diff --cached --name-only --diff-filter=ACMRTUXB | grep -E '\.(cpp|cc|c|h|hpp)$' | xargs clang-format -i"
-```
-
 ---
 
 ### Recommended Editor Setup
@@ -74,7 +75,7 @@ It is strongly encouraged to run Clang-Format automatically on save.
 
 | Editor           | Setup                                   |
 | ---------------- | --------------------------------------- |
-| **VS Code**      | C/C++ Extension Pack + “Format on Save” |
+| **VS Code**      | C/C++ Extension Pack + "Format on Save" |
 | **Vim / NeoVim** | LSP or `vim-clang-format`               |
 | **CLion**        | Configure Clang-Format executable       |
 
@@ -86,10 +87,10 @@ Static analysis is enforced using **clang-tidy**, configured via `.clang-tidy`.
 
 The provided script `run_tidy.py` runs clang-tidy against:
 
-* `clang_tidy_cpp.cpp`
-* `clang_tidy_objc.mm`
+- `clang_tidy_cpp.cpp`
+- `clang_tidy_objc.mm`
 
-This ensures both C++ and Objective-C++ paths are analyzed.
+This ensures both C++ and Objective-C++ paths are analyzed. To run this, Python must first be installed.
 
 #### Running clang-tidy
 
@@ -117,15 +118,38 @@ A PR **will not be merged** if:
 
 ---
 
+## Building with CMake
+
+Configure and build with the default compiler:
+
+```sh
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+To try a different compiler, use a separate build directory and select the compiler when configuring. For example, with GCC or Clang:
+
+```sh
+cmake -S . -B build-clang -DCMAKE_CXX_COMPILER=clang++
+cmake --build build-clang
+```
+
+On Windows, you can configure a Visual Studio build to use MSVC:
+
+```sh
+cmake -S . -B build-msvc -G "Visual Studio 17 2022" -A x64
+cmake --build build-msvc --config Debug
+ctest --test-dir build-msvc -C Debug --output-on-failure
+```
+
+With the Visual Studio generator, executables are placed in a configuration folder such as `build-msvc/Debug`. Use a separate build directory for each compiler because CMake caches the compiler when it first configures a build directory.
+
+---
+
 ## Testing
 
-Unit and integration tests live in the `tests/` directory.
-Testing infrastructure is **work in progress**.
-
-When adding new features or fixing bugs:
-
-* Add tests when feasible
-* Avoid breaking existing tests
+Unit and integration tests live in the `tests/` directory. New features should be have accompanying tests.
 
 ---
 
@@ -135,19 +159,19 @@ This project uses **trunk-based development**.
 
 The `main` branch is always expected to be:
 
-* Buildable
-* Usable
-* Close to releasable
+- Buildable
+- Usable
+- Close to releasable
 
 ### Branching and Workflow
 
 1. Create a feature branch from the latest `main`:
 
-```sh
-git checkout main
-git pull origin main
-git checkout -b feature/short-descriptive-name
-```
+   ```sh
+   git checkout main
+   git pull origin main
+   git checkout -b feature/short-descriptive-name
+   ```
 
 2. Commit frequently with clear messages
 3. Squash trivial WIP commits before pushing if needed
@@ -159,9 +183,9 @@ git checkout -b feature/short-descriptive-name
 
 Before review, your PR must:
 
-* Pass all CI checks (formatting, static analysis)
-* Include tests where applicable
-* Be **atomic** (one clear purpose per PR)
+- Pass all CI checks (formatting, static analysis)
+- Include tests where applicable
+- One clear purpose per PR
 
 ---
 
@@ -172,8 +196,8 @@ Clear PR descriptions enable fast, high-quality reviews.
 | Component   | Requirement              | Example                                                                            |
 | ----------- | ------------------------ | ---------------------------------------------------------------------------------- |
 | **Title**   | Short, descriptive       | `feat: Add axis-aligned grid rendering`                                            |
-| **Summary** | What changed + why       | “Adds optional grid rendering to Plot2D. Improves readability for dense datasets.” |
-| **Issues**  | Reference related issues if applicable | `Fixes #42`                                                          |
+| **Summary** | What changed + why       | "Adds optional grid rendering to Plot2D. Improves readability for dense datasets." |
+| **Issues**  | Reference related issues | `Fixes #42`                                                          |
 
 ---
 
@@ -181,22 +205,22 @@ Clear PR descriptions enable fast, high-quality reviews.
 
 ### Version Source of Truth
 
-* The **version number is defined in the public header**
-* **Git tags** mark stable releases
-* Tagged releases are available on the repository homepage
+- The **version number is defined in the public header**
+- **Git tags** mark stable releases
+- Tagged releases are available on the repository homepage
 
 ### Release Process
 
 1. `main` accumulates changes under a **`-dev` version**
 2. When ready:
 
-   * A release commit removes `-dev`
-   * A Git tag is created (e.g. `v1.4.0`)
+   - A release commit removes `-dev`
+   - A Git tag is created (e.g. `v1.4.0`)
 
 3. Immediately after tagging:
 
-   * The version is bumped to the next **minor** version
-   * `-dev` is re-added (e.g. `1.5.0-dev`)
+   - The version is bumped to the next **minor** version
+   - `-dev` is re-added (e.g. `1.5.0-dev`)
 
 ### Example
 
@@ -208,12 +232,6 @@ Clear PR descriptions enable fast, high-quality reviews.
 
 ### Contributor Guidelines for Versioning
 
-* **Do not** change version numbers in PRs unless explicitly requested
-* Assume your changes land in the next `-dev` version
-* Breaking API changes should be clearly documented in the PR description
-
----
-
-## Notes
-
-If you’re unsure whether a change fits the project direction, open an issue or draft PR first. Discussion is encouraged!
+- **Do not** change version numbers in PRs unless explicitly requested
+- Assume your changes land in the next `-dev` version
+- Breaking API changes should be clearly documented in the PR description
