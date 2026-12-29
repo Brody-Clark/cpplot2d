@@ -1,13 +1,13 @@
 <p align="center">
-  <img src="resources/cpplot2d_logotext.png" alt="logotext" width="600">
+  <img src="resources/cpplot2d_logotext.png" alt="logotext" width="500">
 </p>
-
-
-<p align="center" >
-  <img src="resources/sample_1.png" alt="sample line plot" width="300" height="230" margin=1>
-  <img src="resources/sample_2.png" alt="sample line plot" width="300" height="230" margin=1>
-  <img src="resources/sample_3.png" alt="sample line plot" width="300" height="230" margin=1>
-</p>
+<br>
+<div style="display: flex; justify-content: center; gap: 18px; flex-wrap: wrap;">
+  <img src="resources/sample_1.png" alt="sample line plot" style="width: 300px; height: 230px; object-fit: contain;">
+  <img src="resources/sample_2.png" alt="sample line plot" style="width: 300px; height: 230px; object-fit: contain;">
+  <img src="resources/sample_3.png" alt="sample line plot" style="width: 300px; height: 230px; object-fit: contain;">
+</div>
+<br>
 
 ## About
 
