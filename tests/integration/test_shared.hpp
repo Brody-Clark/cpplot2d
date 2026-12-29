@@ -1,4 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <random>
 #define CPPLOT2D_IMPLEMENTATION
 #define CPPLOT2D_TEST
 #include "../../include/cpplot2d.h"
@@ -150,5 +152,103 @@ TEST_CASE("Large Line Plots", "[integration][performance][line][large]")
     cpplot2d::Plot2D plot("large", "Test X", "Test Y");
     plot.AddLine(x, y)
         .AddLine(x2, y2);
+    plot.Show();
+}
+
+TEST_CASE("Showcase: sine and cosine", "[.][showcase]")
+{
+    std::vector<double> x;
+    std::vector<double> sine;
+    std::vector<double> cosine;
+    for (int i = 0; i <= 600; ++i)
+    {
+        const double value = i * 0.02;
+        x.push_back(value);
+        sine.push_back(std::sin(value));
+        cosine.push_back(std::cos(value));
+    }
+
+    cpplot2d::PlotProperties props;
+    props.theme = cpplot2d::Theme::Light();
+    cpplot2d::Plot2D plot("Sine and cosine", "x", "y", props);
+
+    cpplot2d::LineStyle style;
+    style.thickness = 2;
+    style.color = cpplot2d::Color::DarkBlue();
+    cpplot2d::LineProperties line;
+    line.style = style;
+    plot.AddLine(x, sine, line);
+    style.color = cpplot2d::Color::DarkOrange();
+    line.style = style;
+    plot.AddLine(x, cosine, line);
+    plot.Show();
+}
+
+TEST_CASE("Showcase: scatter clusters", "[.][showcase]")
+{
+    std::mt19937 generator(42);
+    std::normal_distribution<double> normal(0.0, 1.0);
+    std::vector<std::pair<double, double>> first;
+    std::vector<std::pair<double, double>> second;
+    std::vector<std::pair<double, double>> third;
+    for (int i = 0; i < 160; ++i)
+    {
+        const double x1 = normal(generator);
+        const double y1 = normal(generator);
+        const double x2 = normal(generator);
+        const double y2 = normal(generator);
+        const double x3 = normal(generator);
+        const double y3 = normal(generator);
+        first.emplace_back(-2.5 + 0.7 * x1, 1.5 + 0.5 * y1);
+        second.emplace_back(0.0 + 0.65 * x2, -1.2 + 0.45 * y2 + 0.2 * x2);
+        third.emplace_back(2.5 + 0.7 * x3, 1.0 + 0.55 * y3 - 0.2 * x3);
+    }
+
+    cpplot2d::PlotProperties props;
+    props.theme = cpplot2d::Theme::Light();
+    cpplot2d::Plot2D plot("Scatter clusters", "x", "y", props);
+
+    cpplot2d::ScatterStyle style;
+    style.radius = 3;
+    cpplot2d::ScatterProperties points;
+    points.style = style;
+    plot.AddPoints(first, points).AddPoints(second, points).AddPoints(third, points);
+    plot.Show();
+}
+
+TEST_CASE("Showcase: sampled wave", "[.][showcase]")
+{
+    std::vector<double> x;
+    std::vector<double> wave;
+    std::vector<double> sampleX;
+    std::vector<double> samples;
+    for (int i = 0; i <= 500; ++i)
+    {
+        const double value = i * 0.02;
+        const double y = std::exp(-0.15 * value) * std::sin(2.0 * value);
+        x.push_back(value);
+        wave.push_back(y);
+        if (i % 20 == 0)
+        {
+            sampleX.push_back(value);
+            samples.push_back(y);
+        }
+    }
+
+    cpplot2d::PlotProperties props;
+    props.theme = cpplot2d::Theme::Light();
+    cpplot2d::Plot2D plot("Sampled wave", "x", "y", props);
+
+    cpplot2d::LineStyle lineStyle;
+    lineStyle.color = cpplot2d::Color::DarkBlue();
+    lineStyle.thickness = 2;
+    cpplot2d::LineProperties line;
+    line.style = lineStyle;
+    cpplot2d::ScatterStyle pointStyle;
+    pointStyle.color = cpplot2d::Color::DarkOrange();
+    pointStyle.radius = 4;
+    cpplot2d::ScatterProperties points;
+    points.style = pointStyle;
+    plot.AddLine(x, wave, line).AddPoints(sampleX, samples, points);
     plot.Show();
 }

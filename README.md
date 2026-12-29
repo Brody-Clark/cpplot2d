@@ -3,8 +3,10 @@
 </p>
 
 
-<p align="center">
-  <img src="resources/line_plot_sample.png" alt="sample line plot" width="300">
+<p align="center" >
+  <img src="resources/sample_1.png" alt="sample line plot" width="300" height="230" margin=1>
+  <img src="resources/sample_2.png" alt="sample line plot" width="300" height="230" margin=1>
+  <img src="resources/sample_3.png" alt="sample line plot" width="300" height="230" margin=1>
 </p>
 
 ## About
