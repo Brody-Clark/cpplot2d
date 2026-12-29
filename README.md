@@ -3,9 +3,9 @@
 </p>
 <br>
 <div style="display: flex; justify-content: center; gap: 18px; flex-wrap: wrap;">
-  <img src="resources/sample_1.png" alt="sample line plot" style="width: 300px; height: 230px; object-fit: contain;">
-  <img src="resources/sample_2.png" alt="sample line plot" style="width: 300px; height: 230px; object-fit: contain;">
-  <img src="resources/sample_3.png" alt="sample line plot" style="width: 300px; height: 230px; object-fit: contain;">
+  <img src="resources/sample_1.png" alt="sample line plot" style="width: 200px; height: 130px; object-fit: contain;">
+  <img src="resources/sample_2.png" alt="sample line plot" style="width: 200px; height: 130px; object-fit: contain;">
+  <img src="resources/sample_3.png" alt="sample line plot" style="width: 200px; height: 130px; object-fit: contain;">
 </div>
 <br>
 
