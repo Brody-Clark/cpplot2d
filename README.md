@@ -2,7 +2,7 @@
   <img src="resources/cpplot2d_logotext.png" alt="logotext" width="500">
 </p>
 <br>
-<div style="display: flex; justify-content: center; gap: 18px; flex-wrap: wrap;">
+<div align="center" style="display: flex; justify-content: center; gap: 18px; flex-wrap: wrap;">
   <img src="resources/sample_1.png" alt="sample line plot" style="width: 200px; height: 130px; object-fit: contain;">
   <img src="resources/sample_2.png" alt="sample line plot" style="width: 200px; height: 130px; object-fit: contain;">
   <img src="resources/sample_3.png" alt="sample line plot" style="width: 200px; height: 130px; object-fit: contain;">
