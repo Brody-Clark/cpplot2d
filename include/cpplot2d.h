@@ -157,9 +157,17 @@ struct Color final
     {
         return {255, 0, 0};
     }
+    static constexpr Color DarkRed()
+    {
+        return {160, 0, 0};
+    }
     static constexpr Color Green()
     {
         return {0, 255, 0};
+    }
+    static constexpr Color DarkGreen()
+    {
+        return {0, 110, 0};
     }
     static constexpr Color Blue()
     {
@@ -173,9 +181,29 @@ struct Color final
     {
         return {0, 0, 170};
     }
+    static constexpr Color DarkCyan()
+    {
+        return {0, 100, 110};
+    }
     static constexpr Color Yellow()
     {
         return {255, 255, 0};
+    }
+    static constexpr Color DarkYellow()
+    {
+        return {110, 90, 0};
+    }
+    static constexpr Color DarkOrange()
+    {
+        return {160, 65, 0};
+    }
+    static constexpr Color DarkPurple()
+    {
+        return {128, 0, 128};
+    }
+    static constexpr Color DarkPink()
+    {
+        return {155, 40, 90};
     }
 
     /**
@@ -920,20 +948,33 @@ struct Theme final
     static Theme Light()
     {
         return Theme{
-            Color::White(),                 // background
+            Color::FromRGB(235, 235, 235),  // background
             Color::FromRGB(200, 200, 200),  // grid
             Color::Black(),                 // axes
             Color::Black(),                 // text
             Color::DarkGrey(),              // secondary text
-            Color::Yellow(),                // highlight (orange)
+            Color::Yellow(),                // highlight
             Color::Grey(),                  // buttonFrame
-            Color::FromRGB(200, 200, 200),  // buttonFill (light grey)
-            Color::LightGrey(),             // secondaryBase (orange)
-            {Color::Red(), Color::Green(),  // series colors
-             Color::Blue(), Color::Yellow(), Color::FromRGB(255, 165, 0),  // orange
-             Color::FromRGB(128, 0, 128),                                  // purple
-             Color::FromRGB(0, 255, 255),                                  // cyan
-             Color::FromRGB(255, 192, 203)}                                // pink
+            Color::FromRGB(200, 200, 200),  // buttonFill
+            Color::LightGrey(),             // secondaryBase
+            {Color::DarkRed(), Color::DarkGreen(), Color::DarkBlue(), Color::DarkYellow(),
+             Color::DarkOrange(), Color::DarkPurple(), Color::DarkCyan(), Color::DarkPink()}
+        };
+    }
+
+    static Theme Grey()
+    {
+        return Theme{
+            Color::FromRGB(192, 192, 192),  // background
+            Color::Grey(),                  // grid
+            Color::Black(),                 // axes
+            Color::Black(),                 // text
+            Color::DarkGrey(),              // secondary text
+            Color::DarkBlue(),              // highlight
+            Color::DarkGrey(),              // buttonFrame
+            Color::White(),                 // buttonFill
+            Color::FromRGB(212, 208, 200),  // secondaryBase
+            Light().seriesColors
         };
     }
 

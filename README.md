@@ -213,6 +213,10 @@ int main()
 }
 ```
 
+Available theme presets are `Theme::Dark()` (the default), `Theme::Light()`,
+`Theme::Grey()`, and
+`Theme::HighContrast()`.
+
 ---
 
 ## Contributing

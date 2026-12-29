@@ -26,7 +26,7 @@ TEST_CASE("Small Scatter Plots", "[integration][performance][scatter][small]")
     GetStraightDataset(x2, y2, 2);
     
     cpplot2d::PlotProperties props;
-    props.theme = cpplot2d::Theme::HighContrast();
+    props.theme = cpplot2d::Theme::Dark();
     props.showLegend = true;
     props.showGridLines = false;
     cpplot2d::Plot2D plot("small", "Test X", "Test Y", props);
