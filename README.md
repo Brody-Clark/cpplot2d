@@ -82,18 +82,18 @@ g++ main.cpp -lX11 -o my_plot
 
 ### Windows (GDI/User32)
 
-On Windows, the library uses the Win32 API. Most compilers link these by default, but if you are using MinGW or a strict manual build, ensure you link `gdi32` and `user32`.
+On Windows, the library uses the Win32 API. Most compilers link these by default, but if you are using MinGW or a strict manual build, ensure you link `gdi32`, `user32`, `shell32`, and `ole32`.
 
 **MinGW / GCC:**
 
 ```bash
-g++ main.cpp -lgdi32 -luser32 -o my_plot.exe
+g++ -std=c++17 main.cpp -lgdi32 -luser32 -lshell32 -lole32 -lgdiplus -o my_plot.exe
 ```
 
 **MSVC (Command Line):**
 
 ```bash
-cl main.cpp user32.lib gdi32.lib
+cl /std:c++17 /EHsc main.cpp user32.lib gdi32.lib shell32.lib ole32.lib
 ```
 
 ### macOS (Cocoa/Quartz)
@@ -114,7 +114,7 @@ clang++ main.mm -framework Cocoa -framework CoreGraphics -o my_plot
 
 int main()
 {
-    // Create dataset as 2-D vector of any numeric type
+    // Create x and y datasets of any numeric type
     std::vector<float> x = {1,2,3};
     std::vector<float> y = {1,2,3};
 
@@ -148,6 +148,27 @@ int main()
 }
 
 ```
+
+### Supported data containers
+
+`AddLine` and `AddPoints` accept either separate x and y containers, or a single
+container of `std::pair` points. Anything that works with `std::begin`/`std::end`
+can be used, including `std::vector`, `std::array`, `std::deque`, `std::list`,
+`std::set`, `std::map`, C arrays and braced lists. Values must be numeric
+(`bool` is not allowed), and x and y must be the same length. Data is copied into
+the plot, so the containers do not need to outlive the call.
+
+```cpp
+std::array<int, 3> x = {1, 2, 3};
+std::list<double> y = {2.0, 4.0, 8.0};
+std::map<int, float> points = {{1, 3.0f}, {2, 5.0f}};
+
+cpplot2d::Plot2D plot;
+plot.AddLine(x, y).AddPoints(points);
+```
+
+Lines connect points in iteration order, so unordered containers such as
+`std::unordered_map` are only suitable for scatter plots.
 
 ### Line and Scatter plots with Custom Styles
 

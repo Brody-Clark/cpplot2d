@@ -1,6 +1,10 @@
 #include <catch2/catch_test_macros.hpp>
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <deque>
+#include <list>
+#include <map>
 #include <vector>
 #define CPPLOT2D_IMPLEMENTATION
 #define CPPLOT2D_HEADLESS
@@ -20,8 +24,57 @@ class Plot2DTestAccessor
     {
         return plot.DoPointsIntersectRect(p1, p2, rect);
     }
+
+    static std::vector<std::pair<double, double>> LineData(const Plot2D& plot, size_t index)
+    {
+        return plot.m_dataSeries.lines.at(index).data;
+    }
+
+    static std::vector<std::pair<double, double>> ScatterData(const Plot2D& plot, size_t index)
+    {
+        return plot.m_dataSeries.points.at(index).data;
+    }
 };
 }  // namespace cpplot2d
+
+TEST_CASE("Series accept any numeric or pair container", "[plot][containers]")
+{
+    using Accessor = cpplot2d::Plot2DTestAccessor;
+    const std::vector<std::pair<double, double>> expected = {{1, 4}, {2, 5}, {3, 6}};
+
+    const std::array<int, 3> arrayX = {1, 2, 3};
+    const std::list<float> listY = {4.0f, 5.0f, 6.0f};
+    const double rawX[] = {1, 2, 3};
+    const std::deque<long> dequeY = {4, 5, 6};
+    const std::map<int, double> map = {{1, 4.0}, {2, 5.0}, {3, 6.0}};
+    const std::list<std::pair<int, float>> mixedPairs = {{1, 4.0f}, {2, 5.0f}, {3, 6.0f}};
+
+    cpplot2d::Plot2D plot;
+    plot.AddLine(arrayX, listY).AddLine(map).AddPoints(rawX, dequeY).AddPoints(mixedPairs);
+
+    CHECK(Accessor::LineData(plot, 0) == expected);
+    CHECK(Accessor::LineData(plot, 1) == expected);
+    CHECK(Accessor::ScatterData(plot, 0) == expected);
+    CHECK(Accessor::ScatterData(plot, 1) == expected);
+}
+
+TEST_CASE("Series still accept braced initializer lists", "[plot][containers]")
+{
+    using Accessor = cpplot2d::Plot2DTestAccessor;
+    const std::vector<std::pair<double, double>> expected = {{1, 3}, {2, 4}};
+    const std::vector<int> x = {1, 2};
+
+    cpplot2d::Plot2D plot;
+    plot.AddLine({1, 2}, {3, 4})
+        .AddLine(x, {3, 4}, cpplot2d::LineProperties{})
+        .AddPoints({1.0f, 2.0f}, {3.0f, 4.0f})
+        .AddPoints({{1, 3}, {2, 4}});
+
+    CHECK(Accessor::LineData(plot, 0) == expected);
+    CHECK(Accessor::LineData(plot, 1) == expected);
+    CHECK(Accessor::ScatterData(plot, 0) == expected);
+    CHECK(Accessor::ScatterData(plot, 1) == expected);
+}
 
 TEST_CASE("Basic test", "[plot]")
 {

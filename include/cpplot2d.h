@@ -63,6 +63,7 @@
 #include <variant>
 #include <thread>
 #include <type_traits>
+#include <iterator>
 #include <utility>
 #include <functional>
 #include <vector>
@@ -1045,49 +1046,85 @@ class Plot2DTestAccessor;
 
 class Plot2D final
 {
+   private:
+    // Element type of anything std::begin accepts
+    template <typename Container>
+    using ContainerValueType =
+        std::decay_t<decltype(*std::begin(std::declval<const Container&>()))>;
+
+    template <typename T>
+    struct IsPair : std::false_type
+    {
+    };
+
+    // std::map keys are const, so strip that before checking the member types
+    template <typename T1, typename T2>
+    struct IsPair<std::pair<T1, T2>>
+        : std::bool_constant<std::is_arithmetic_v<std::remove_const_t<T1>> &&
+                             std::is_arithmetic_v<std::remove_const_t<T2>>>
+    {
+    };
+
+    template <typename Container>
+    using EnablePairContainer =
+        std::enable_if_t<IsPair<ContainerValueType<Container>>::value>;
+
+    template <typename Container>
+    using EnableNumericContainer =
+        std::enable_if_t<std::is_arithmetic_v<ContainerValueType<Container>>>;
+
    public:
     Plot2D(std::string title = "", std::string m_xLabel = "", std::string m_yLabel = "",
            PlotProperties props = {});
 
     /**
      Adds a line series to the plot.
-     @tparam T Numeric type of the input data (e.g., double, double, int)
-     @param x Vector of x-coordinates
-     @param y Vector of y-coordinates
-     @param  style Style properties for the line
+     @tparam X Container of numeric (non-bool) values usable with std::begin/std::end,
+     e.g. std::vector, std::array, std::deque, std::list or a C array
+     @tparam Y Same requirements as X, but the container and value types may differ from X
+     @param x x-coordinates, in the order the points are connected
+     @param y y-coordinates that must hold as many values as x
+     @param props Optional style and label for the line
     */
-    template <typename T>
-    Plot2D& AddLine(const std::vector<T>& x, const std::vector<T>& y,
-                    std::optional<LineProperties> props = std::nullopt);
+    template <typename X = std::vector<double>, typename Y = std::vector<double>,
+              typename = EnableNumericContainer<X>, typename = EnableNumericContainer<Y>>
+    Plot2D& AddLine(const X& x, const Y& y, std::optional<LineProperties> props = std::nullopt);
 
     /**
      Adds a line series to the plot.
-     @tparam T Numeric type of the input data (e.g., double, double, int)
-     @param points Vector of x,y-coordinate
-     @param style Style properties for the line
+     @tparam Container Container of std::pair with numeric (non-bool) members usable with
+     std::begin/std::end, e.g. std::vector, std::list, std::set or std::map
+     @param points x,y-coordinates, connected in iteration order
+     @param props Optional style and label for the line
     */
-    template <typename T>
-    Plot2D& AddLine(const std::vector<std::pair<T, T>>& points,
-                    std::optional<LineProperties> props = std::nullopt);
+    template <typename Container = std::vector<std::pair<double, double>>,
+              typename = EnablePairContainer<Container>>
+    Plot2D& AddLine(const Container& points, std::optional<LineProperties> props = std::nullopt);
 
     /**
      Adds a scatter series to the plot.
-     @tparam T Numeric type of the input data (e.g., double, double, int)
-     @param x Vector of x-coordinates
-     @param y Vector of y-coordinates
-     @param  style Style properties for the scatter points
+     @tparam X Container of numeric (non-bool) values usable with std::begin/std::end,
+     e.g. std::vector, std::array, std::deque, std::list or a C array
+     @tparam Y Same requirements as X, but the container and value types may differ from X
+     @param x x-coordinates
+     @param y y-coordinates that must hold as many values as x
+     @param props Optional style and label for the scatter points
     */
-    template <typename T>
-    Plot2D& AddPoints(const std::vector<T>& x, const std::vector<T>& y,
+    template <typename X = std::vector<double>, typename Y = std::vector<double>,
+              typename = EnableNumericContainer<X>, typename = EnableNumericContainer<Y>>
+    Plot2D& AddPoints(const X& x, const Y& y,
                       std::optional<ScatterProperties> props = std::nullopt);
+
     /**
      Adds a scatter series to the plot.
-     @tparam T Numeric type of the input data (e.g., double, double, int)
-     @param points Vector of x,y-coordinate
-     @param style Style properties for the scatter points
+     @tparam Container Container of std::pair with numeric (non-bool) members usable with
+     std::begin/std::end, e.g. std::vector, std::list, std::set or std::map
+     @param points x,y-coordinates
+     @param props Optional style and label for the scatter points
     */
-    template <typename T>
-    Plot2D& AddPoints(const std::vector<std::pair<T, T>>& points,
+    template <typename Container = std::vector<std::pair<double, double>>,
+              typename = EnablePairContainer<Container>>
+    Plot2D& AddPoints(const Container& points,
                       std::optional<ScatterProperties> props = std::nullopt);
 
     /**
@@ -1746,6 +1783,76 @@ class Plot2D final
 
 };  // Plot2D
 
+template <typename X, typename Y, typename, typename>
+Plot2D& Plot2D::AddLine(const X& x, const Y& y, std::optional<LineProperties> props)
+{
+    static_assert(!std::is_same_v<ContainerValueType<X>, bool> &&
+                      !std::is_same_v<ContainerValueType<Y>, bool>,
+                  "Plot2D requires numeric values (bool is not allowed)");
+
+    const std::vector<double> xf(std::begin(x), std::end(x));
+    const std::vector<double> yf(std::begin(y), std::end(y));
+    assert(xf.size() == yf.size());
+
+    DoAddLine(xf, yf, props);
+    return *this;
+}
+
+template <typename Container, typename>
+Plot2D& Plot2D::AddLine(const Container& points, std::optional<LineProperties> props)
+{
+    using Pair = ContainerValueType<Container>;
+    static_assert(!std::is_same_v<std::remove_const_t<typename Pair::first_type>, bool> &&
+                      !std::is_same_v<std::remove_const_t<typename Pair::second_type>, bool>,
+                  "Plot2D requires numeric values (bool is not allowed)");
+
+    std::vector<double> xf;
+    std::vector<double> yf;
+    for (auto it = std::begin(points); it != std::end(points); ++it)
+    {
+        xf.push_back(static_cast<double>(it->first));
+        yf.push_back(static_cast<double>(it->second));
+    }
+
+    DoAddLine(xf, yf, props);
+    return *this;
+}
+
+template <typename X, typename Y, typename, typename>
+Plot2D& Plot2D::AddPoints(const X& x, const Y& y, std::optional<ScatterProperties> props)
+{
+    static_assert(!std::is_same_v<ContainerValueType<X>, bool> &&
+                      !std::is_same_v<ContainerValueType<Y>, bool>,
+                  "Plot2D requires numeric values (bool is not allowed)");
+
+    const std::vector<double> xf(std::begin(x), std::end(x));
+    const std::vector<double> yf(std::begin(y), std::end(y));
+    assert(xf.size() == yf.size());
+
+    DoAddScatter(xf, yf, props);
+    return *this;
+}
+
+template <typename Container, typename>
+Plot2D& Plot2D::AddPoints(const Container& points, std::optional<ScatterProperties> props)
+{
+    using Pair = ContainerValueType<Container>;
+    static_assert(!std::is_same_v<std::remove_const_t<typename Pair::first_type>, bool> &&
+                      !std::is_same_v<std::remove_const_t<typename Pair::second_type>, bool>,
+                  "Plot2D requires numeric values (bool is not allowed)");
+
+    std::vector<double> xf;
+    std::vector<double> yf;
+    for (auto it = std::begin(points); it != std::end(points); ++it)
+    {
+        xf.push_back(static_cast<double>(it->first));
+        yf.push_back(static_cast<double>(it->second));
+    }
+
+    DoAddScatter(xf, yf, props);
+    return *this;
+}
+
 #ifdef CPPLOT2D_IMPLEMENTATION
 #ifdef CPPLOT2D_IMPLEMENTATION_DEFINED
 #error "CPPLOT2D_IMPLEMENTATION defined more than once"
@@ -1872,21 +1979,6 @@ void cpplot2d::Plot2D::UpdateDataBounds(const std::vector<double>& x, const std:
     m_view = m_defaultView;  // initial view state
 }
 
-template <typename T>
-cpplot2d::Plot2D& cpplot2d::Plot2D::AddLine(const std::vector<T>& x, const std::vector<T>& y,
-                                            std::optional<LineProperties> props)
-{
-    static_assert(std::is_arithmetic<T>::value && !std::is_same<T, bool>::value,
-                  "Plot2D requires a numeric type for T (bool is not allowed)");
-    assert(x.size() == y.size());
-
-    std::vector<double> xf(x.begin(), x.end());
-    std::vector<double> yf(y.begin(), y.end());
-
-    DoAddLine(xf, yf, props);
-
-    return *this;
-}
 void cpplot2d::Plot2D::DoAddLine(const std::vector<double>& xf, const std::vector<double>& yf,
                                  std::optional<LineProperties> props)
 {
@@ -1909,26 +2001,6 @@ void cpplot2d::Plot2D::DoAddLine(const std::vector<double>& xf, const std::vecto
 
     UpdateDataBounds(xf, yf);
 }
-template <typename T>
-cpplot2d::Plot2D& cpplot2d::Plot2D::AddLine(const std::vector<std::pair<T, T>>& points,
-                                            std::optional<LineProperties> props)
-{
-    static_assert(std::is_arithmetic<T>::value && !std::is_same<T, bool>::value,
-                  "Plot2D requires a numeric type for T (bool is not allowed)");
-
-    size_t dataSize = points.size();
-    std::vector<double> xf(dataSize);
-    std::vector<double> yf(dataSize);
-    for (size_t i = 0; i < dataSize; ++i)
-    {
-        xf[i] = points[i].first;
-        yf[i] = points[i].second;
-    }
-
-    DoAddLine(xf, yf, props);
-    return *this;
-}
-
 void cpplot2d::Plot2D::DoAddScatter(const std::vector<double>& xf, const std::vector<double>& yf,
                                     std::optional<ScatterProperties> props)
 {
@@ -1955,41 +2027,6 @@ void cpplot2d::Plot2D::DoAddScatter(const std::vector<double>& xf, const std::ve
     UpdateDataBounds(xf, yf);
 }
 
-template <typename T>
-cpplot2d::Plot2D& cpplot2d::Plot2D::AddPoints(const std::vector<T>& x, const std::vector<T>& y,
-                                              std::optional<ScatterProperties> props)
-{
-    static_assert(std::is_arithmetic<T>::value && !std::is_same<T, bool>::value,
-                  "Plot2D requires a numeric type for T (bool is not allowed)");
-    assert(x.size() == y.size());
-
-    std::vector<double> xf(x.begin(), x.end());
-    std::vector<double> yf(y.begin(), y.end());
-
-    DoAddScatter(xf, yf, props);
-
-    return *this;
-}
-
-template <typename T>
-cpplot2d::Plot2D& cpplot2d::Plot2D::AddPoints(const std::vector<std::pair<T, T>>& points,
-                                              std::optional<ScatterProperties> props)
-{
-    static_assert(std::is_arithmetic<T>::value && !std::is_same<T, bool>::value,
-                  "Plot2D requires a numeric type for T (bool is not allowed)");
-
-    size_t size = points.size();
-    std::vector<double> xf(size);
-    std::vector<double> yf(size);
-    for (size_t i = 0; i < size; ++i)
-    {
-        xf[i] = points[i].first;
-        yf[i] = points[i].second;
-    }
-
-    DoAddScatter(xf, yf, props);
-    return *this;
-}
 inline cpplot2d::Plot2D::ResolvedScatterStyle cpplot2d::Plot2D::ResolveStyle(
     const ScatterStyle* userStyle, size_t seriesIndex)
 {
