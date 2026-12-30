@@ -22,7 +22,7 @@
 ## Requirements
 
 - **Operating System**: Windows, MacOs, Linux
-- **Compiler**: Any C++ compiler
+- **Compiler**: Any C++ compiler (c++17)
 
 ## Usage
 
@@ -30,7 +30,7 @@ This library is contained in a single header file located at `include/cpplot2d.h
 
 ### Windows/Linux
 
-Simply copy the `cpplot2d.h` header file, include it in your project, and define the macro `CPPLOT2D_IMPLEMENTATION` **once** before the inlcude statement. Only in **one** C++ source file (`.cpp` or `.cxx`), you must define the implementation macro before including the header. This generates the function definitions.
+Simply copy the `cpplot2d.h` header file, include it in your project, and define the macro `CPPLOT2D_IMPLEMENTATION` **once** before the include statement. Only in **one** C++ source file (`.cpp` or `.cxx`), you must define the implementation macro before including the header. This generates the function definitions.
 
 ```cpp
 #define CPPLOT2D_IMPLEMENTATION  // In ONE file only (e.g., main.cpp or cpplot2d_impl.cpp)
