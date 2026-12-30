@@ -11,7 +11,7 @@
  *             ░██        ░██
  *
  *
- *  cpplot2d v1.3.0
+ *  cpplot2d v1.4.0-dev
  *
  *  A cross-platform, single-header, C++ plotting library with zero third-party dependencies.
  *
