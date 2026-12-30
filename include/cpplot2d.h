@@ -959,24 +959,21 @@ struct Theme final
             Color::FromRGB(200, 200, 200),  // buttonFill
             Color::LightGrey(),             // secondaryBase
             {Color::DarkRed(), Color::DarkGreen(), Color::DarkBlue(), Color::DarkYellow(),
-             Color::DarkOrange(), Color::DarkPurple(), Color::DarkCyan(), Color::DarkPink()}
-        };
+             Color::DarkOrange(), Color::DarkPurple(), Color::DarkCyan(), Color::DarkPink()}};
     }
 
     static Theme Grey()
     {
-        return Theme{
-            Color::FromRGB(192, 192, 192),  // background
-            Color::Grey(),                  // grid
-            Color::Black(),                 // axes
-            Color::Black(),                 // text
-            Color::DarkGrey(),              // secondary text
-            Color::DarkBlue(),              // highlight
-            Color::DarkGrey(),              // buttonFrame
-            Color::White(),                 // buttonFill
-            Color::FromRGB(212, 208, 200),  // secondaryBase
-            Light().seriesColors
-        };
+        return Theme{Color::FromRGB(192, 192, 192),  // background
+                     Color::Grey(),                  // grid
+                     Color::Black(),                 // axes
+                     Color::Black(),                 // text
+                     Color::DarkGrey(),              // secondary text
+                     Color::DarkBlue(),              // highlight
+                     Color::DarkGrey(),              // buttonFrame
+                     Color::White(),                 // buttonFill
+                     Color::FromRGB(212, 208, 200),  // secondaryBase
+                     Light().seriesColors};
     }
 
     static Theme HighContrast()
@@ -1066,8 +1063,7 @@ class Plot2D final
     };
 
     template <typename Container>
-    using EnablePairContainer =
-        std::enable_if_t<IsPair<ContainerValueType<Container>>::value>;
+    using EnablePairContainer = std::enable_if_t<IsPair<ContainerValueType<Container>>::value>;
 
     template <typename Container>
     using EnableNumericContainer =
